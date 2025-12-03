@@ -97,9 +97,11 @@ pop_dyn <- function(nyear=100, nage=5, sd=0, seed=1, M=0.1, Fc=rep(0.3,nyear), h
         if(catch_number[i-1]>sum(nfish[,i-1])){
           g1 <- g2 <- ggplot() + 
             theme_solid()+scale_colour_pander() + 
-            theme(plot.background = element_rect(fill = "gray")) 
-          g1 <- g1 + geom_image(data=tibble(x=1,y=1,img="extinction.png"),aes(x=x, y=y, image=img),size=1,asp=3)
-          break         
+            theme(plot.background = element_rect(fill = "gray"))  + 
+            ggtitle("Extinction")
+          print(g1)
+          #g1 <- g1 + geom_image(data=tibble(x=1,y=1,img="extinction.png"),aes(x=x, y=y, image=img),size=0.5,asp=3)
+          break()         
          }
         Fc[i-1] <- caa.est.mat(nfish[,i-1],rep(1,nage),rep(1,nage),rep(M,nage),
                                catch_number[i-1],Pope=FALSE,set_max1=TRUE)$x
@@ -126,7 +128,11 @@ pop_dyn <- function(nyear=100, nage=5, sd=0, seed=1, M=0.1, Fc=rep(0.3,nyear), h
                               function(x) rep(dat$age[x], round(dat$fish[x]))) %>% unlist()
       
       fish_position[,i+2] <- 0
-      fish_position[sample(fish_position$cell_number, length(fish_dist)),i+2] <- fish_dist
+      if(length(fish_position$cell_number) < length(fish_dist)){
+        fish_dist <- fish_dist[1:length(fish_position$cell_number)]  
+      }
+      tmp <- sample(fish_position$cell_number, length(fish_dist))
+      fish_position[tmp,i+2] <- fish_dist
       
       g1 <- ggplot() +
         geom_point(data=fish_position[fish_position[,i+2]==1,],
@@ -145,7 +151,7 @@ pop_dyn <- function(nyear=100, nage=5, sd=0, seed=1, M=0.1, Fc=rep(0.3,nyear), h
       ymax <- 40
       dat <- tibble(year=1:nyear,catch=catch_number)
       dat2 <- map_dfr(1:nrow(dat), function(x) tibble(year=dat$year[x],catch=0:dat$catch[x])) %>%
-        mutate(fyear=as.factor(year), img="fish_isaki2.png") %>%
+        mutate(fyear=as.factor(year), img=fish_image) %>%
         dplyr::filter(catch>0) %>%
         mutate(year=floor(catch/ymax)*0.1+year) %>%
         mutate(catch = catch%%ymax)
@@ -164,7 +170,7 @@ pop_dyn <- function(nyear=100, nage=5, sd=0, seed=1, M=0.1, Fc=rep(0.3,nyear), h
                             mapping=aes(x=x,y=y,label=label), size=7,
                             fill=rgb(0.1,0.3,0.7,0.4), col="white")
       
-      g2 <- g2+ geom_label(data=tibble(x=nyear/2+1, y=ymax, label=str_c("Total catch: ", sum(catch_number))),
+      g2 <- g2+ geom_label(data=tibble(x=nyear/2+1, y=ymax, label=str_c("Total catch number: ", sum(catch_number))),
                            mapping=aes(x=x,y=y,label=label), size=7,
                            fill=rgb(0.1,0.3,0.7,0.4), col="white")
       
@@ -210,9 +216,21 @@ Bmsy <- sum(pop_msy$nfish[,100])
 
 init_number <- pop0$nfish[,100]
 
-#res <- pop_dyn(Fc=rep(0,100),R0=R0,M=M,nage=nage,nyear=nyear,init_number=init_number,
-               #interactive=TRUE,debug_mode=TRUE,shiny_mode=TRUE,
-#               fish_image="fish_isaki.png",xngrid=15,yngrid=8,
-               #catch_number_given=rep(10,15))
+if(0){
+  
+res <- pop_dyn(Fc=rep(0,100),R0=R0,M=M,nage=nage,nyear=nyear,init_number=init_number,
+             interactive=TRUE,debug_mode=TRUE,shiny_mode=TRUE,
+             fish_image="fish.png",xngrid=15,yngrid=8,
+             catch_number_given=rep(10,9))
+
+res <- pop_dyn(Fc=rep(0,100),R0=R0,M=M,nage=nage,nyear=10,init_number=init_number,
+               interactive=TRUE,debug_mode=TRUE,shiny_mode=TRUE,
+               fish_image="fish.png",xngrid=20,yngrid=10,sd=0,
+               catch_number_given=rep(10,9))
+
+library(patchwork)
+wrap_plots(list(res$g1,res$g2), ncol=1)
+
+}
 
              
