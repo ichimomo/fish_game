@@ -160,10 +160,19 @@ pop_dyn <- function(nyear=100, nage=5, sd=0, seed=1, M=0.1, Fc=rep(0.3,nyear), h
         geom_point(aes(x=year,y=catch-0.2), size=3, col="white", shape =17) +
         geom_point(aes(x=year,y=catch), size=6, col="white", shape =19) +
         geom_point(aes(x=year,y=catch+0.1), size=1, col="black", shape =19) +
+        geom_text(data=dat,aes(x=year, y=rep(-1,length(year)), label=catch)) +
         coord_cartesian(ylim=c(-0.5,ymax+0.5),xlim=c(1.5,nyear+0.5))+
         theme_solid()+scale_colour_pander() +              
         theme(plot.background = element_rect(fill = background_color),
               legend.position="none")
+      
+      # plot of biomass
+      biom_data <- tibble(year=1:nyear, biomass=apply(nfish, 2,sum))
+      g3 <- biom_data %>% ggplot() +
+        geom_line(aes(x=year,y=biomass)) +
+        geom_point(aes(x=year,y=biomass)) +
+        coord_cartesian(ylim=c(-0.5,130),xlim=c(1.5,nyear+0.5))
+      
       
       #          g1 <- g1 + geom_label(data=tibble(x=xngrid*10/2, y=yngrid*10*0.9, label=str_c(i,"年め: 魚の数 ", round(sum(nfish[,i])), "匹")),
       g1 <- g1 + geom_label(data=tibble(x=xngrid*10/2, y=yngrid*10*0.9, label=str_c(i," year: ", round(sum(nfish[,i])), "fish")),          
@@ -174,13 +183,19 @@ pop_dyn <- function(nyear=100, nage=5, sd=0, seed=1, M=0.1, Fc=rep(0.3,nyear), h
                            mapping=aes(x=x,y=y,label=label), size=7,
                            fill=rgb(0.1,0.3,0.7,0.4), col="white")
       
+      g3 <- g3+ geom_label(data=tibble(x=nyear/2+1, y=130, label=str_c("Average fish number: ", round(sum(biom_data$biomass)))),
+                           mapping=aes(x=x,y=y,label=label), size=7,
+                           fill=rgb(0.1,0.3,0.7,0.4), col="white")
+      
+      
+      
       if(isTRUE(label_all)){
         g2 <- g2 +  geom_label(data=tibble(1:nyear, y=catch_number),
                                mapping=aes(x=x,y=y,label=y), size=7,
                                fill=rgb(0.1,0.3,0.7,0.4), col="white")
       }
       
-      if(!isTRUE(shiny_mode)) gridExtra::grid.arrange(g1,g2)
+      if(!isTRUE(shiny_mode)) gridExtra::grid.arrange(g1,g2,g3)
       
     }
   }      
@@ -191,8 +206,12 @@ pop_dyn <- function(nyear=100, nage=5, sd=0, seed=1, M=0.1, Fc=rep(0.3,nyear), h
   }
   ssb <- colSums(nfish[-1:-2,])
   biom <- colSums(nfish)
-  res <- tibble::lst(nfish,ssb,g1,catch_number,Fc,biom)
-  if(isTRUE(shiny_mode)) res$g2 <- g2
+  #nfish <- nfish %>% as_tibble() %>% bind_cols(nfish, ssb, biom)
+  res <- tibble::lst(nfish,ssb, biom, g1,catch_number,Fc)
+  if(isTRUE(shiny_mode)){
+    res$g2 <- g2
+    res$g3 <- g3
+  }
   return(res)
   
 }
@@ -223,13 +242,13 @@ res <- pop_dyn(Fc=rep(0,100),R0=R0,M=M,nage=nage,nyear=nyear,init_number=init_nu
              fish_image="fish.png",xngrid=15,yngrid=8,
              catch_number_given=rep(10,9))
 
-res <- pop_dyn(Fc=rep(0,100),R0=R0,M=M,nage=nage,nyear=10,init_number=init_number,
+res <- pop_dyn(Fc=rep(0,100),R0=R0,M=M,nage=nage,nyear=nyear,init_number=init_number,
                interactive=TRUE,debug_mode=TRUE,shiny_mode=TRUE,
-               fish_image="fish.png",xngrid=20,yngrid=10,sd=0,
+               fish_image="fish_anime.png",xngrid=20,yngrid=10,sd=0,
                catch_number_given=rep(10,9))
 
 library(patchwork)
-wrap_plots(list(res$g1,res$g2), ncol=1)
+wrap_plots(list(res$g1,res$g2, res$g3), ncol=1)
 
 }
 

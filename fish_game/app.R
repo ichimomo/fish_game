@@ -28,6 +28,10 @@ ui <- fluidPage(
                       choices = c("かんたん", "むずかしい", "ちょうむず"),
                       selected = "かんたん"),
           
+          numericInput("seed",
+                      "乱数シード（さいころのパターン）",
+                      value = 2, min=1, max=1e9),          
+          
           conditionalPanel(
                 condition = "input.start == false",
                 checkboxInput("start", "ゲームスタート")
@@ -135,34 +139,38 @@ ui <- fluidPage(
 # Define server logic required to draw a histogram
 server <- function(input, output) {
   
-    output$distPlot <- renderPlot({
-
-        catch_number_given <- c(input$catch1,input$catch2,input$catch3,input$catch4,
-                                input$catch5,input$catch6,input$catch7,input$catch8,
-                                input$catch9)
-        year_decision <- c(input$year1,input$year2,input$year3,input$year4,
-                           input$year5,input$year6,input$year7,input$year8,
-                           input$year9)
-
-        catch_number_given[year_decision==FALSE] <- NA
-        
-        sd_val <- ifelse(input$sd=="かんたん",0, ifelse(input$sd=="むずかしい", 0.5, 0.9))
-        
-        if(input$year9==TRUE){
-          back.color <- "yellow"
-        }
-        else{
-          back.color <- rgb(0.1,0.3,0.7,0.4)
-        }
-        res <- pop_dyn(Fc=rep(0,100),R0=R0,M=M,nage=nage,nyear=nyear,init_number=init_number,
-                       interactive=TRUE,debug_mode=FALSE,shiny_mode=TRUE,
-                       fish_image="fish.png",xngrid=15,yngrid=8,background_color=back.color,
-                       catch_number_given=catch_number_given, sd=sd_val)      
-        gridExtra::grid.arrange(res$g1,res$g2)
-    })
+  sim_res <- reactive({
+    catch_number_given <- c(input$catch1,input$catch2,input$catch3,input$catch4,
+                            input$catch5,input$catch6,input$catch7,input$catch8,
+                            input$catch9)
+    year_decision <- c(input$year1,input$year2,input$year3,input$year4,
+                       input$year5,input$year6,input$year7,input$year8,
+                       input$year9)
+    
+    catch_number_given[year_decision==FALSE] <- NA
+    
+    sd_val <- ifelse(input$sd=="かんたん",0, ifelse(input$sd=="むずかしい", 0.5, 0.9))
+    seed_val <- as.integer(input$seed)
+    
+    if(input$year9==TRUE){
+      back.color <- "yellow"
+    }
+    else{
+      back.color <- rgb(0.1,0.3,0.7,0.4)
+    }
+    pop_dyn(Fc=rep(0,100),R0=R0,M=M,nage=nage,nyear=nyear,init_number=init_number,
+                     interactive=TRUE,debug_mode=FALSE,shiny_mode=TRUE,seed=seed_val,
+                     fish_image="fish_anime.png",xngrid=15,yngrid=8,background_color=back.color,
+                     catch_number_given=catch_number_given, sd=sd_val)
+  })
   
-    # Downloadable csv of selected dataset ----
-    output$data <- downloadHandler(
+  output$distPlot <- renderPlot({
+    res <- sim_res()
+    gridExtra::grid.arrange(res$g1,res$g2)#,res$g3)
+  })
+  
+  # Downloadable csv of selected dataset ----
+  output$data <- downloadHandler(
       filename = function() {
         tmp <- str_sub(as.character(Sys.time()),1,16) %>%
           stringr::str_replace(" ", "-") %>%
@@ -176,11 +184,8 @@ server <- function(input, output) {
                                 input$catch9)
         print(catch_number_given)
         print(nyear)
-        sd_val <- ifelse(input$sd=="かんたん",0, ifelse(input$sd=="むずかしい", 0.5, 0.9))
-        res <- pop_dyn(Fc=rep(0,100),R0=R0,M=M,nage=nage,nyear=nyear,init_number=init_number,
-                       interactive=TRUE,debug_mode=FALSE,shiny_mode=TRUE,
-                       fish_image="fish.png",xngrid=15,yngrid=8,
-                       catch_number_given=catch_number_given, sd=sd_val)
+        
+        res <- sim_res()
         char_name <- as.character(input$name)
         res <- as_tibble(t(res$nfish)) %>%
           mutate(catch=res$catch_number, name=char_name)
