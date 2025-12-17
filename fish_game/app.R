@@ -1,6 +1,6 @@
 #
 # This is a Shiny web application. You can run the application by clicking
-# the 'Run App' button above.
+# the 'Run App' button above
 #
 # Find out more about building applications with Shiny here:
 #
@@ -23,17 +23,14 @@ ui <- fluidPage(
                      <li> 10年目にすくなくとも30匹以上の魚をのこしつつ、9年間でできるだけ多くの魚をとってください </ol>"),
           HTML("＊魚は、とってしまっても、卵から毎年新しい魚(白丸の魚)が生まれてきます<br><hr>"),  
           
-          selectInput("sd",
-                      "むずかしさ",
-                      choices = c("かんたん", "むずかしい", "ちょうむず"),
-                      selected = "かんたん"),
-          
-          numericInput("seed",
-                      "乱数シード（さいころのパターン）",
-                      value = 2, min=1, max=1e9),          
           
           conditionalPanel(
                 condition = "input.start == false",
+                selectInput("sd",
+                            "むずかしさ",
+                            choices = c("かんたん", "むずかしい", "ちょうむず"),
+                            selected = "かんたん"),
+                
                 checkboxInput("start", "ゲームスタート")
             ),
           conditionalPanel(
@@ -139,7 +136,11 @@ ui <- fluidPage(
 # Define server logic required to draw a histogram
 server <- function(input, output) {
   
-  sim_res <- reactive({
+  sim_res <- eventReactive(
+    list(input$year1, input$year2, input$year3,
+         input$year4, input$year5, input$year6,
+         input$year7, input$year8, input$year9),
+  {
     catch_number_given <- c(input$catch1,input$catch2,input$catch3,input$catch4,
                             input$catch5,input$catch6,input$catch7,input$catch8,
                             input$catch9)
@@ -151,6 +152,10 @@ server <- function(input, output) {
     
     sd_val <- ifelse(input$sd=="かんたん",0, ifelse(input$sd=="むずかしい", 0.5, 0.9))
     seed_val <- as.integer(input$seed)
+    
+    # ★ここで内部的に乱数シードを毎回ランダムに決める
+    seed_val <- sample.int(.Machine$integer.max, 1)
+    message("internal seed: ", seed_val)
     
     if(input$year9==TRUE){
       back.color <- "yellow"
@@ -166,7 +171,7 @@ server <- function(input, output) {
   
   output$distPlot <- renderPlot({
     res <- sim_res()
-    gridExtra::grid.arrange(res$g1,res$g2)#,res$g3)
+    gridExtra::grid.arrange(res$g1,res$g2,res$g3, nrow=3, heights=c(3,1,2))
   })
   
   # Downloadable csv of selected dataset ----

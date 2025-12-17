@@ -71,7 +71,7 @@ pop_dyn <- function(nyear=100, nage=5, sd=0, seed=1, M=0.1, Fc=rep(0.3,nyear), h
     mutate(cell_number=1:(xngrid*yngrid),image=fish_image) 
   
   sd_vector <- sd
-  set.seed(sd)
+  set.seed(seed)
   rec_error[] <- rnorm(length(rec_error)/length(sd_vector), -0.5*sd_vector^2, sd_vector)
   
   # definition of SR parameter 
@@ -161,7 +161,7 @@ pop_dyn <- function(nyear=100, nage=5, sd=0, seed=1, M=0.1, Fc=rep(0.3,nyear), h
         geom_point(aes(x=year,y=catch), size=6, col="white", shape =19) +
         geom_point(aes(x=year,y=catch+0.1), size=1, col="black", shape =19) +
         geom_text(data=dat,aes(x=year, y=rep(-1,length(year)), label=catch)) +
-        coord_cartesian(ylim=c(-0.5,ymax+0.5),xlim=c(1.5,nyear+0.5))+
+        coord_cartesian(ylim=c(-2,ymax+0.5),xlim=c(0,nyear+0.5))+
         theme_solid()+scale_colour_pander() +              
         theme(plot.background = element_rect(fill = background_color),
               legend.position="none")
@@ -171,20 +171,22 @@ pop_dyn <- function(nyear=100, nage=5, sd=0, seed=1, M=0.1, Fc=rep(0.3,nyear), h
       g3 <- biom_data %>% ggplot() +
         geom_line(aes(x=year,y=biomass)) +
         geom_point(aes(x=year,y=biomass)) +
-        coord_cartesian(ylim=c(-0.5,130),xlim=c(1.5,nyear+0.5))
+        coord_cartesian(ylim=c(-0.5,130),xlim=c(0,nyear+0.5)) +
+        theme(plot.background = element_rect(fill = background_color),
+              legend.position="none")
       
       
       #          g1 <- g1 + geom_label(data=tibble(x=xngrid*10/2, y=yngrid*10*0.9, label=str_c(i,"年め: 魚の数 ", round(sum(nfish[,i])), "匹")),
       g1 <- g1 + geom_label(data=tibble(x=xngrid*10/2, y=yngrid*10*0.9, label=str_c(i," year: ", round(sum(nfish[,i])), "fish")),          
-                            mapping=aes(x=x,y=y,label=label), size=7,
+                            mapping=aes(x=x,y=y,label=label), size=5,
                             fill=rgb(0.1,0.3,0.7,0.4), col="white")
       
       g2 <- g2+ geom_label(data=tibble(x=nyear/2+1, y=ymax, label=str_c("Total catch number: ", sum(catch_number))),
-                           mapping=aes(x=x,y=y,label=label), size=7,
+                           mapping=aes(x=x,y=y,label=label), size=5,
                            fill=rgb(0.1,0.3,0.7,0.4), col="white")
       
-      g3 <- g3+ geom_label(data=tibble(x=nyear/2+1, y=130, label=str_c("Average fish number: ", round(sum(biom_data$biomass)))),
-                           mapping=aes(x=x,y=y,label=label), size=7,
+      g3 <- g3+ geom_label(data=tibble(x=nyear/2+1, y=130, label=str_c("Average fish number: ", round(mean(biom_data$biomass)))),
+                           mapping=aes(x=x,y=y,label=label), size=5,
                            fill=rgb(0.1,0.3,0.7,0.4), col="white")
       
       
@@ -217,7 +219,7 @@ pop_dyn <- function(nyear=100, nage=5, sd=0, seed=1, M=0.1, Fc=rep(0.3,nyear), h
 }
 
 nage <- 5
-nyear <- 15
+nyear <- 10
 M <- 0.3
 K <- 120
 pop0 <- pop_dyn(Fc=rep(0,100),R0=10,M=M,nage=nage,nyear=100,init_number=30)
