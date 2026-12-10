@@ -203,7 +203,6 @@ server <- function(input, output) {
 library(shiny)
 library(png)
 library(grid)
-library(ggimage)
 library(ggthemes)
 library(tidyverse)
 

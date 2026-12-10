@@ -136,13 +136,11 @@ pop_dyn <- function(nyear=100, nage=5, sd=0, seed=1, M=0.1, Fc=rep(0.3,nyear), h
       
       g1 <- ggplot() +
         geom_point(data=fish_position[fish_position[,i+2]==1,],
-                   aes(x=x, y=y),color="white", size=8) +
-        geom_image(data=fish_position[fish_position[,i+2]==1,],
-                   aes(x=x, y=y, image=image),asp=3, size=0.04) +
-        geom_image(data=fish_position[fish_position[,i+2]>1 & fish_position[,i+2]<4,],
-                   aes(x=x, y=y, image=image),asp=3, size=0.08) +
-        geom_image(data=fish_position[fish_position[,i+2]>3,],
-                   aes(x=x, y=y, image=image),asp=3, size=0.13) +
+                   aes(x=x, y=y), shape=21, fill="white", color="grey30", size=2.5) +
+        geom_point(data=fish_position[fish_position[,i+2]>1 & fish_position[,i+2]<4,],
+                   aes(x=x, y=y), shape=21, fill="orange", color="grey30", size=4.5) +
+        geom_point(data=fish_position[fish_position[,i+2]>3,],
+                   aes(x=x, y=y), shape=21, fill="orangered", color="grey30", size=7) +
         coord_cartesian(xlim=c(0,xngrid+1)*10, ylim=c(0,yngrid+1)*10) +
         theme_solid()+scale_colour_pander() +              
         theme(plot.background = element_rect(fill = background_color)) 
