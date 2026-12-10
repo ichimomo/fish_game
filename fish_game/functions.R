@@ -44,6 +44,25 @@ caa.est.mat <- function(naa,saa,waa,M,catch.obs,Pope,set_max1=TRUE){
   return(list(x=exp(tmp$minimum),caa=tmp2))
 }
 
+# 魚の形（胴体＝楕円、尾びれ＝三角）を描くレイヤー ----
+# pos: x, y 列を持つデータ、len: 胴体の半径（グリッド間隔10に対する大きさ）
+fish_layers <- function(pos, len, fill){
+  n <- nrow(pos)
+  if(n == 0) return(NULL)
+  a <- len; b <- len*0.75
+  th <- seq(0, 2*pi, length.out=16)
+  body <- tibble(x=rep(pos$x, each=length(th)) + a*cos(th),
+                 y=rep(pos$y, each=length(th)) + b*sin(th),
+                 id=rep(seq_len(n), each=length(th)))
+  tail <- tibble(x=rep(pos$x, each=3) + c(-0.8, -1.6, -1.6)*a,
+                 y=rep(pos$y, each=3) + c(0, 0.9, -0.9)*b,
+                 id=rep(seq_len(n), each=3))
+  eye <- tibble(x=pos$x + 0.5*a, y=pos$y + 0.15*b)
+  list(geom_polygon(data=tail, aes(x=x, y=y, group=id), fill=fill, color="grey30"),
+       geom_polygon(data=body, aes(x=x, y=y, group=id), fill=fill, color="grey30"),
+       geom_point(data=eye, aes(x=x, y=y), size=0.6, color="grey20"))
+}
+
 # popluation dynamics ----
 # determine dimension of population
 pop_dyn <- function(nyear=100, nage=5, sd=0, seed=1, M=0.1, Fc=rep(0.3,nyear), h=0.7, R0=100,
@@ -135,12 +154,9 @@ pop_dyn <- function(nyear=100, nage=5, sd=0, seed=1, M=0.1, Fc=rep(0.3,nyear), h
       fish_position[tmp,i+2] <- fish_dist
       
       g1 <- ggplot() +
-        geom_point(data=fish_position[fish_position[,i+2]==1,],
-                   aes(x=x, y=y), shape=21, fill="white", color="grey30", size=2.5) +
-        geom_point(data=fish_position[fish_position[,i+2]>1 & fish_position[,i+2]<4,],
-                   aes(x=x, y=y), shape=21, fill="orange", color="grey30", size=4.5) +
-        geom_point(data=fish_position[fish_position[,i+2]>3,],
-                   aes(x=x, y=y), shape=21, fill="orangered", color="grey30", size=7) +
+        fish_layers(fish_position[fish_position[,i+2]==1,], len=2.0, fill="white") +
+        fish_layers(fish_position[fish_position[,i+2]>1 & fish_position[,i+2]<4,], len=2.7, fill="orange") +
+        fish_layers(fish_position[fish_position[,i+2]>3,], len=3.2, fill="orangered") +
         coord_cartesian(xlim=c(0,xngrid+1)*10, ylim=c(0,yngrid+1)*10) +
         theme_solid()+scale_colour_pander() +              
         theme(plot.background = element_rect(fill = background_color)) 
