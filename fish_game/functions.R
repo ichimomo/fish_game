@@ -49,7 +49,7 @@ caa.est.mat <- function(naa,saa,waa,M,catch.obs,Pope,set_max1=TRUE){
 fish_layers <- function(pos, len, fill){
   n <- nrow(pos)
   if(n == 0) return(NULL)
-  a <- len; b <- len*0.75
+  a <- len; b <- len*0.6
   th <- seq(0, 2*pi, length.out=16)
   body <- tibble(x=rep(pos$x, each=length(th)) + a*cos(th),
                  y=rep(pos$y, each=length(th)) + b*sin(th),
@@ -157,7 +157,7 @@ pop_dyn <- function(nyear=100, nage=5, sd=0, seed=1, M=0.1, Fc=rep(0.3,nyear), h
         fish_layers(fish_position[fish_position[,i+2]==1,], len=2.0, fill="white") +
         fish_layers(fish_position[fish_position[,i+2]>1 & fish_position[,i+2]<4,], len=2.7, fill="orange") +
         fish_layers(fish_position[fish_position[,i+2]>3,], len=3.2, fill="orangered") +
-        coord_cartesian(xlim=c(0,xngrid+1)*10, ylim=c(0,yngrid+1)*10) +
+        coord_fixed(ratio=1, xlim=c(0,xngrid+1)*10, ylim=c(0,yngrid+1)*10) +
         theme_solid()+scale_colour_pander() +              
         theme(plot.background = element_rect(fill = background_color)) 
       
