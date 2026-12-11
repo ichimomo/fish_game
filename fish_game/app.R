@@ -13,116 +13,119 @@
 ui <- fluidPage(
 
     # Application title
-    titlePanel("魚とりゲーム"),
+    titlePanel("Fish Game：資源を残しながら漁獲する"),
 
     # Sidebar with a slider input for number of bins 
     sidebarLayout(
         sidebarPanel(
-          HTML("<p>ルール</p>"),
-          HTML("<ol> <li> 1～10年目まで、まいとし何びきの魚をとるかきめてください
-                     <li> 10年目にすくなくとも30匹以上の魚をのこしつつ、9年間でできるだけ多くの魚をとってください </ol>"),
-          HTML("＊魚は、とってしまっても、卵から毎年新しい魚(白丸の魚)が生まれてきます<br><hr>"),  
+          HTML("<p><b>ルール</b></p>"),
+          HTML("<ol> <li> 1～9年目まで、毎年の漁獲尾数（その年に何匹獲るか）を決めてください。
+                     <li> 10年目に30匹以上の魚を残したうえで、9年間の累積漁獲尾数をできるだけ多くしてください。 </ol>"),
+          HTML("＊魚を獲っても、毎年、親魚が産んだ卵から新しい魚（1歳魚）が加入します。<br>
+                ＊魚の色は年齢を表します（クリーム色：1歳、オレンジ：2～3歳、朱色：4歳以上）。<br><hr>"),  
           
           
           conditionalPanel(
                 condition = "input.start == false",
                 selectInput("sd",
-                            "むずかしさ",
-                            choices = c("かんたん", "むずかしい", "ちょうむず"),
+                            "難易度",
+                            choices = c("やさしい（加入に偶然の年変動なし）" = "かんたん",
+                                        "難しい（加入が年によって変動）" = "むずかしい",
+                                        "とても難しい（加入の年変動が大きい）" = "ちょうむず"),
                             selected = "かんたん"),
                 
-                checkboxInput("start", "ゲームスタート")
+                checkboxInput("start", "ゲーム開始")
             ),
           conditionalPanel(
                 condition = "input.start == true  & input.year1 == false",
                 #condition = "input.start == true  & input.catch1 < 0",
                 sliderInput("catch1",
-                        "1年目にとる魚の数",
+                        "1年目の漁獲尾数",
                         min =01,
                         max = 120,
                         value = 0),
                 #submitButton("けってい", icon("refresh")),
-                checkboxInput("year1", "けってい")
+                checkboxInput("year1", "決定")
                 
             ),
             conditionalPanel(
                 condition = "input.year1 == true & input.year2 == false",
                 sliderInput("catch2",
-                            "2年目にとる魚の数",
+                            "2年目の漁獲尾数",
                             min = 0,
                             max = 120,
                             value = 0),
-                checkboxInput("year2", "けってい")
+                checkboxInput("year2", "決定")
             ),
             conditionalPanel(
                 condition = "input.year2 == true & input.year3 == false",
                 sliderInput("catch3",
-                            "3年目にとる魚の数",
+                            "3年目の漁獲尾数",
                             min = 0,
                             max = 120,
                             value = 0),
-                checkboxInput("year3", "けってい")
+                checkboxInput("year3", "決定")
             ),
             conditionalPanel(
                 condition = "input.year3 == true & input.year4 == false",
                 sliderInput("catch4",
-                            "4年目にとる魚の数",
+                            "4年目の漁獲尾数",
                             min = 0,
                             max = 120,
                             value = 0),
-                checkboxInput("year4", "けってい")
+                checkboxInput("year4", "決定")
             ),
             conditionalPanel(
                 condition = "input.year4 == true & input.year5 == false",
                 sliderInput("catch5",
-                            "5年目にとる魚の数",
+                            "5年目の漁獲尾数",
                             min = 0,
                             max = 120,
                             value = 0),
-                checkboxInput("year5", "けってい")
+                checkboxInput("year5", "決定")
             ),
             conditionalPanel(
                 condition = "input.year5 == true & input.year6 == false",
                 sliderInput("catch6",
-                            "6年目にとる魚の数",
+                            "6年目の漁獲尾数",
                             min = 0,
                             max = 120,
                             value = 0),
-                checkboxInput("year6", "けってい")
+                checkboxInput("year6", "決定")
             ),     
             conditionalPanel(
                 condition = "input.year6 == true & input.year7 == false",
                 sliderInput("catch7",
-                            "7年目にとる魚の数",
+                            "7年目の漁獲尾数",
                             min = 0,
                             max = 120,
                             value = 0),
-                checkboxInput("year7", "けってい")
+                checkboxInput("year7", "決定")
             ),   
             conditionalPanel(
                 condition = "input.year7 == true & input.year8 == false",
                 sliderInput("catch8",
-                            "8年目にとる魚の数",
+                            "8年目の漁獲尾数",
                             min = 0,
                             max = 120,
                             value = 0),
-                checkboxInput("year8", "けってい")
+                checkboxInput("year8", "決定")
             ),   
             conditionalPanel(
                 condition = "input.year8 == true & input.year9 == false",
                 sliderInput("catch9",
-                            "9年目にとる魚の数",
+                            "9年目の漁獲尾数",
                             min = 0,
                             max = 120,
                             value = 0),
-                checkboxInput("year9", "けってい")
+                checkboxInput("year9", "決定")
             ),   
             #actionButton("year1", "けってい", icon = NULL, width = NULL)
           # Button
           conditionalPanel(
             condition = "input.year9 == true",
-            textInput("name", "おなまえ（できれば入れてください）", "name"),
-            downloadButton("data", "結果を保存")
+            textInput("name", "名前（レポートと照合するため、できれば入力してください）", "name"),
+            downloadButton("data", "結果をダウンロード（CSV）")
           ),  
         ),
 

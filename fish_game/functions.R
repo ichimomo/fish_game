@@ -64,8 +64,8 @@ fish_layers <- function(pos, len, fill, year=1){
                  y=rep(cy, each=3) + c(0, 0.9, -0.9)*b,
                  id=rep(seq_len(n), each=3))
   eye <- tibble(x=cx + dir*0.5*a, y=cy + 0.15*b)
-  list(geom_polygon(data=tail, aes(x=x, y=y, group=id), fill=fill, color="grey30"),
-       geom_polygon(data=body, aes(x=x, y=y, group=id), fill=fill, color="grey30"),
+  list(geom_polygon(data=tail, aes(x=x, y=y, group=id), fill=fill, color="#2B2B2B"),
+       geom_polygon(data=body, aes(x=x, y=y, group=id), fill=fill, color="#2B2B2B"),
        geom_point(data=eye, aes(x=x, y=y), size=0.6, color="grey20"))
 }
 
@@ -159,10 +159,19 @@ pop_dyn <- function(nyear=100, nage=5, sd=0, seed=1, M=0.1, Fc=rep(0.3,nyear), h
       tmp <- sample(fish_position$cell_number, length(fish_dist))
       fish_position[tmp,i+2] <- fish_dist
       
+      # 海の背景：海面（明るい水色）から深いところ（濃い青）へのグラデーション＋砂地
+      sea_top <- (yngrid+1)*10
+      nband <- 12
+      band_ymax <- sea_top - (0:(nband-1))*sea_top/nband
+      band_ymin <- band_ymax - sea_top/nband
+      band_ymax[1] <- Inf; band_ymin[nband] <- -Inf
       g1 <- ggplot() +
-        fish_layers(fish_position[fish_position[,i+2]==1,], len=2.0, fill="white", year=i) +
-        fish_layers(fish_position[fish_position[,i+2]>1 & fish_position[,i+2]<4,], len=2.7, fill="orange", year=i) +
-        fish_layers(fish_position[fish_position[,i+2]>3,], len=3.2, fill="orangered", year=i) +
+        annotate("rect", xmin=-Inf, xmax=Inf, ymin=band_ymin, ymax=band_ymax,
+                 fill=colorRampPalette(c("#A9DDF0", "#1F5F99"))(nband)) +
+        annotate("rect", xmin=-Inf, xmax=Inf, ymin=-Inf, ymax=3, fill="#E9D8A6") +
+        fish_layers(fish_position[fish_position[,i+2]==1,], len=2.0, fill="#FFF4C2", year=i) +
+        fish_layers(fish_position[fish_position[,i+2]>1 & fish_position[,i+2]<4,], len=2.7, fill="#FFB347", year=i) +
+        fish_layers(fish_position[fish_position[,i+2]>3,], len=3.2, fill="#E4572E", year=i) +
         coord_cartesian(xlim=c(0,xngrid+1)*10, ylim=c(0,yngrid+1)*10) +
         theme_solid()+scale_colour_pander() +              
         theme(plot.background = element_rect(fill = background_color)) 
@@ -177,44 +186,49 @@ pop_dyn <- function(nyear=100, nage=5, sd=0, seed=1, M=0.1, Fc=rep(0.3,nyear), h
         mutate(catch = catch%%ymax)
       
       g2 <- dat2 %>% ggplot() +
-        geom_point(aes(x=year,y=catch-0.2), size=3, col="white", shape =17) +
-        geom_point(aes(x=year,y=catch), size=6, col="white", shape =19) +
-        geom_point(aes(x=year,y=catch+0.1), size=1, col="black", shape =19) +
-        geom_text(data=dat,aes(x=year, y=rep(-1,length(year)), label=catch)) +
+        geom_point(aes(x=year,y=catch-0.2), size=3, shape=24, fill="#FFB347", col="#2B2B2B") +
+        geom_point(aes(x=year,y=catch), size=6, shape=21, fill="#FFB347", col="#2B2B2B") +
+        geom_point(aes(x=year,y=catch+0.1), size=1, col="#222222", shape =19) +
+        geom_text(data=dat,aes(x=year, y=rep(-1,length(year)), label=catch), col="#1A5276") +
         coord_cartesian(ylim=c(-2,ymax+0.5),xlim=c(0,nyear+0.5))+
         theme_solid()+scale_colour_pander() +              
         theme(plot.background = element_rect(fill = background_color),
+              panel.background = element_rect(fill = "#F6EEDC", colour = NA),
               legend.position="none")
       
       # plot of biomass
       biom_data <- tibble(year=1:nyear, biomass=apply(nfish, 2,sum))
       g3 <- biom_data %>% ggplot() +
-        geom_line(aes(x=year,y=biomass)) +
-        geom_point(aes(x=year,y=biomass)) +
+        geom_line(aes(x=year,y=biomass), col="#1A5276", linewidth=1) +
+        geom_point(aes(x=year,y=biomass), col="#1A5276", size=2) +
         coord_cartesian(ylim=c(-0.5,130),xlim=c(0,nyear+0.5)) +
-        theme(plot.background = element_rect(fill = background_color),
+        theme_minimal() +
+        theme(plot.background = element_rect(fill = background_color, colour = NA),
+              panel.background = element_rect(fill = "white", colour = NA),
+              panel.grid.minor = element_blank(),
+              panel.grid.major.x = element_blank(),
               legend.position="none")
       
       
       #          g1 <- g1 + geom_label(data=tibble(x=xngrid*10/2, y=yngrid*10*0.9, label=str_c(i,"年め: 魚の数 ", round(sum(nfish[,i])), "匹")),
       g1 <- g1 + geom_label(data=tibble(x=xngrid*10/2, y=yngrid*10*0.9, label=str_c(i," year: ", round(sum(nfish[,i])), "fish")),          
                             mapping=aes(x=x,y=y,label=label), size=5,
-                            fill=rgb(0.1,0.3,0.7,0.4), col="white")
+                            fill="white", col="#1A5276", fontface="bold")
       
       g2 <- g2+ geom_label(data=tibble(x=nyear/2+1, y=ymax, label=str_c("Total catch number: ", sum(catch_number))),
                            mapping=aes(x=x,y=y,label=label), size=5,
-                           fill=rgb(0.1,0.3,0.7,0.4), col="white")
+                           fill="white", col="#1A5276", fontface="bold")
       
       g3 <- g3+ geom_label(data=tibble(x=nyear/2+1, y=130, label=str_c("Average fish number: ", round(mean(biom_data$biomass)))),
                            mapping=aes(x=x,y=y,label=label), size=5,
-                           fill=rgb(0.1,0.3,0.7,0.4), col="white")
+                           fill="white", col="#1A5276", fontface="bold")
       
       
       
       if(isTRUE(label_all)){
         g2 <- g2 +  geom_label(data=tibble(1:nyear, y=catch_number),
                                mapping=aes(x=x,y=y,label=y), size=7,
-                               fill=rgb(0.1,0.3,0.7,0.4), col="white")
+                               fill="white", col="#1A5276", fontface="bold")
       }
       
       if(!isTRUE(shiny_mode)) gridExtra::grid.arrange(g1,g2,g3)
