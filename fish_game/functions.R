@@ -45,19 +45,25 @@ caa.est.mat <- function(naa,saa,waa,M,catch.obs,Pope,set_max1=TRUE){
 }
 
 # 魚の形（胴体＝楕円、尾びれ＝三角）を描くレイヤー ----
-# pos: x, y 列を持つデータ、len: 胴体の半径（グリッド間隔10に対する大きさ）
-fish_layers <- function(pos, len, fill){
+# pos: x, y, cell_number 列を持つデータ、len: 胴体の半径（グリッド間隔10に対する大きさ）
+# year: 年。向きと位置のずれをセル番号と年から決める（乱数を使わないので資源の計算に影響しない）
+fish_layers <- function(pos, len, fill, year=1){
   n <- nrow(pos)
   if(n == 0) return(NULL)
   a <- len; b <- len*0.75
+  k <- pos$cell_number
+  h <- function(salt) (sin(k*12.9898 + year*78.233 + salt) * 43758.5453) %% 1  # 0〜1の擬似乱数
+  dir <- ifelse(h(1) < 0.5, 1, -1)                 # 1: 右向き、-1: 左向き
+  cx <- pos$x + (h(2) - 0.5) * 2 * 2.0             # 横に最大±2ずらす
+  cy <- pos$y + (h(3) - 0.5) * 2 * 2.0             # 縦に最大±2ずらす
   th <- seq(0, 2*pi, length.out=16)
-  body <- tibble(x=rep(pos$x, each=length(th)) + a*cos(th),
-                 y=rep(pos$y, each=length(th)) + b*sin(th),
+  body <- tibble(x=rep(cx, each=length(th)) + a*cos(th),
+                 y=rep(cy, each=length(th)) + b*sin(th),
                  id=rep(seq_len(n), each=length(th)))
-  tail <- tibble(x=rep(pos$x, each=3) + c(-0.8, -1.6, -1.6)*a,
-                 y=rep(pos$y, each=3) + c(0, 0.9, -0.9)*b,
+  tail <- tibble(x=rep(cx, each=3) + rep(dir, each=3)*c(-0.8, -1.6, -1.6)*a,
+                 y=rep(cy, each=3) + c(0, 0.9, -0.9)*b,
                  id=rep(seq_len(n), each=3))
-  eye <- tibble(x=pos$x + 0.5*a, y=pos$y + 0.15*b)
+  eye <- tibble(x=cx + dir*0.5*a, y=cy + 0.15*b)
   list(geom_polygon(data=tail, aes(x=x, y=y, group=id), fill=fill, color="grey30"),
        geom_polygon(data=body, aes(x=x, y=y, group=id), fill=fill, color="grey30"),
        geom_point(data=eye, aes(x=x, y=y), size=0.6, color="grey20"))
@@ -154,9 +160,9 @@ pop_dyn <- function(nyear=100, nage=5, sd=0, seed=1, M=0.1, Fc=rep(0.3,nyear), h
       fish_position[tmp,i+2] <- fish_dist
       
       g1 <- ggplot() +
-        fish_layers(fish_position[fish_position[,i+2]==1,], len=2.0, fill="white") +
-        fish_layers(fish_position[fish_position[,i+2]>1 & fish_position[,i+2]<4,], len=2.7, fill="orange") +
-        fish_layers(fish_position[fish_position[,i+2]>3,], len=3.2, fill="orangered") +
+        fish_layers(fish_position[fish_position[,i+2]==1,], len=2.0, fill="white", year=i) +
+        fish_layers(fish_position[fish_position[,i+2]>1 & fish_position[,i+2]<4,], len=2.7, fill="orange", year=i) +
+        fish_layers(fish_position[fish_position[,i+2]>3,], len=3.2, fill="orangered", year=i) +
         coord_cartesian(xlim=c(0,xngrid+1)*10, ylim=c(0,yngrid+1)*10) +
         theme_solid()+scale_colour_pander() +              
         theme(plot.background = element_rect(fill = background_color)) 
