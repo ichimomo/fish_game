@@ -11,6 +11,7 @@
 
 # Define UI for application that draws a histogram
 ui <- fluidPage(
+    tags$head(tags$style("#distPlot { min-height: 560px; }")),
 
     # Application title
     titlePanel("Fish Game：資源を残しながら漁獲する"),
@@ -131,7 +132,8 @@ ui <- fluidPage(
 
         # Show a plot of the generated distribution
         mainPanel(
-           plotOutput("distPlot", height="750px")
+           # 画面の高さに合わせる（タイトルの分を引く）。小さい画面でも潰れないよう下限を設ける
+           plotOutput("distPlot", height="calc(100vh - 110px)")
         )
     )
 )
@@ -174,7 +176,9 @@ server <- function(input, output) {
   
   output$distPlot <- renderPlot({
     res <- sim_res()
-    gridExtra::grid.arrange(res$g1,res$g2,res$g3, nrow=3, heights=c(3,1.6,2))
+    # 上：海の魚、下：漁獲尾数（左）と資源尾数（右）を横に並べる
+    gridExtra::grid.arrange(res$g1, gridExtra::arrangeGrob(res$g2, res$g3, ncol=2),
+                            nrow=2, heights=c(3,2))
   })
   
   # Downloadable csv of selected dataset ----

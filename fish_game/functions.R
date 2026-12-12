@@ -187,8 +187,8 @@ pop_dyn <- function(nyear=100, nage=5, sd=0, seed=1, M=0.1, Fc=rep(0.3,nyear), h
       fish_dat <- tibble(x=rep(cd$year, cd$catch) + (k%/%per_col - (nc-1)/2)*0.14,
                          y=k%%per_col + 0.5)
       g2 <- ggplot() +
-        geom_point(data=fish_dat, aes(x=x-0.04, y=y), shape=17, size=1.6, colour="#2B2B2B") +
-        geom_point(data=fish_dat, aes(x=x, y=y), shape=21, size=2.6, fill="#FFB347", colour="#2B2B2B", stroke=0.3) +
+        geom_point(data=fish_dat, aes(x=x-0.04, y=y), shape=17, size=1.9, colour="#2B2B2B") +
+        geom_point(data=fish_dat, aes(x=x, y=y), shape=21, size=3.0, fill="#FFB347", colour="#2B2B2B", stroke=0.3) +
         geom_text(data=catch_dat, aes(x=year, y=-2, label=catch), colour="#1A5276", fontface="bold", size=4.5) +
         coord_cartesian(xlim=c(0.5,nyear-0.5), ylim=c(-3.5,per_col+0.5)) +
         scale_x_continuous(breaks=1:(nyear-1)) +
