@@ -145,8 +145,9 @@ pop_dyn <- function(nyear=100, nage=5, sd=0, seed=1, M=0.1, Fc=rep(0.3,nyear), h
                         b=SR_pars_true$BH$b) * exp(rec_error[i])
     }
     
-    # plot
-    if(isTRUE(interactive)){
+    # plot（画面に出すのは最後の年だけなので、図はその年だけ作る）
+    is_last <- i==nyear || (isTRUE(interactive) && (isTRUE(debug_mode)||isTRUE(shiny_mode)) && (is.na(catch_number_given[i]) || catch_number_given[i] > sum(nfish[,i])))
+    if(isTRUE(interactive) && is_last){
       # fish distribution
       dat <- tibble(age=1:nage,fish=nfish[,i])
       fish_dist <- purrr::map(1:nrow(dat),

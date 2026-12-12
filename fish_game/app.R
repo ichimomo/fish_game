@@ -139,6 +139,11 @@ ui <- fluidPage(
 # Define server logic required to draw a histogram
 server <- function(input, output) {
   
+  # 乱数シードは学生（セッション）ごとに1回だけ決める。
+  # 決定のたびに引き直すと、過ぎた年の加入まで変わってしまうため。
+  seed_val <- sample.int(.Machine$integer.max, 1)
+  message("internal seed: ", seed_val)
+  
   sim_res <- eventReactive(
     list(input$year1, input$year2, input$year3,
          input$year4, input$year5, input$year6,
@@ -154,11 +159,6 @@ server <- function(input, output) {
     catch_number_given[year_decision==FALSE] <- NA
     
     sd_val <- ifelse(input$sd=="かんたん",0, ifelse(input$sd=="むずかしい", 0.5, 0.9))
-    seed_val <- as.integer(input$seed)
-    
-    # ★ここで内部的に乱数シードを毎回ランダムに決める
-    seed_val <- sample.int(.Machine$integer.max, 1)
-    message("internal seed: ", seed_val)
     
     if(input$year9==TRUE){
       back.color <- "yellow"
