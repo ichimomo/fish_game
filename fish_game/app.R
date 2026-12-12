@@ -131,7 +131,7 @@ ui <- fluidPage(
 
         # Show a plot of the generated distribution
         mainPanel(
-           plotOutput("distPlot")
+           plotOutput("distPlot", height="750px")
         )
     )
 )
@@ -174,7 +174,7 @@ server <- function(input, output) {
   
   output$distPlot <- renderPlot({
     res <- sim_res()
-    gridExtra::grid.arrange(res$g1,res$g2,res$g3, nrow=3, heights=c(3,1,2))
+    gridExtra::grid.arrange(res$g1,res$g2,res$g3, nrow=3, heights=c(3,1.6,2))
   })
   
   # Downloadable csv of selected dataset ----

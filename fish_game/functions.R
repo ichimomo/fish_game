@@ -177,37 +177,55 @@ pop_dyn <- function(nyear=100, nage=5, sd=0, seed=1, M=0.1, Fc=rep(0.3,nyear), h
         theme_solid()+scale_colour_pander() +              
         theme(plot.background = element_rect(fill = background_color)) 
       
-      # dotplot of catch
-      ymax <- 40
-      dat <- tibble(year=1:nyear,catch=catch_number)
-      dat2 <- map_dfr(1:nrow(dat), function(x) tibble(year=dat$year[x],catch=0:dat$catch[x])) %>%
-        mutate(fyear=as.factor(year), img=fish_image) %>%
-        dplyr::filter(catch>0) %>%
-        mutate(year=floor(catch/ymax)*0.1+year) %>%
-        mutate(catch = catch%%ymax)
-      
-      g2 <- dat2 %>% ggplot() +
-        geom_point(aes(x=year,y=catch-0.2), size=3, shape=24, fill="#FFB347", col="#2B2B2B") +
-        geom_point(aes(x=year,y=catch), size=6, shape=21, fill="#FFB347", col="#2B2B2B") +
-        geom_point(aes(x=year,y=catch+0.1), size=1, col="#222222", shape =19) +
-        geom_text(data=dat,aes(x=year, y=rep(-1,length(year)), label=catch), col="#1A5276") +
-        coord_cartesian(ylim=c(-2,ymax+0.5),xlim=c(0,nyear+0.5))+
-        theme_solid()+scale_colour_pander() +              
-        theme(plot.background = element_rect(fill = background_color),
+      # 漁獲尾数：魚を1匹ずつ描き、20匹ごとに横へ列を並べる（1年に大量に獲っても、ほかの年が埋もれない）
+      # 表示するのは漁獲を決めた年（1〜i-1年目）だけ
+      per_col <- 20
+      catch_dat <- tibble(year=seq_len(i-1), catch=catch_number[seq_len(i-1)])
+      fish_dat <- catch_dat %>% dplyr::filter(catch>0) %>%
+        rowwise() %>% reframe(year=year, k=0:(catch-1), ncol=ceiling(catch/per_col)) %>%
+        mutate(x=year + (k%/%per_col - (ncol-1)/2)*0.14, y=k%%per_col + 0.5)
+      g2 <- ggplot() +
+        geom_point(data=fish_dat, aes(x=x-0.04, y=y), shape=17, size=1.6, colour="#2B2B2B") +
+        geom_point(data=fish_dat, aes(x=x, y=y), shape=21, size=2.6, fill="#FFB347", colour="#2B2B2B", stroke=0.3) +
+        geom_text(data=catch_dat, aes(x=year, y=-2, label=catch), colour="#1A5276", fontface="bold", size=4.5) +
+        coord_cartesian(xlim=c(0.5,nyear-0.5), ylim=c(-3.5,per_col+0.5)) +
+        scale_x_continuous(breaks=1:(nyear-1)) +
+        scale_y_continuous(breaks=NULL) +
+        ggtitle(str_c("Total catch number: ", sum(catch_dat$catch))) +
+        theme_minimal() +
+        theme(plot.background = element_rect(fill = background_color, colour = NA),
               panel.background = element_rect(fill = "#F6EEDC", colour = NA),
+              panel.grid = element_blank(),
+              axis.title = element_blank(),
+              plot.title = element_text(face="bold", colour="#1A5276", hjust=0.5, size=15),
               legend.position="none")
       
-      # plot of biomass
-      biom_data <- tibble(year=1:nyear, biomass=apply(nfish, 2,sum))
-      g3 <- biom_data %>% ggplot() +
+      # 資源尾数：表示中の年（1〜i年目）までの線。平均もその年までで計算する
+      biom_data <- tibble(year=seq_len(i), biomass=colSums(nfish)[seq_len(i)])
+      g3 <- ggplot(biom_data) +
+        geom_hline(yintercept=30, linetype="dashed", colour="#E4572E", linewidth=0.8) +
+        annotate("text", x=nyear+0.4, y=30, label="Target:\n30+ fish\nin year 10", hjust=0, vjust=1.1,
+                 colour="#E4572E", fontface="bold", size=3.6, lineheight=0.9)
+      if(i==nyear){
+        # 答え合わせ（10年目の画面）でだけ、MSYを実現する資源尾数を示す
+        g3 <- g3 +
+          geom_hline(yintercept=Bmsy, linetype="dotted", colour="#2E8B57", linewidth=0.9) +
+          annotate("text", x=nyear+0.4, y=Bmsy, label=str_c("B_MSY\n= ", round(Bmsy)), hjust=0, vjust=-0.2, lineheight=0.9,
+                   colour="#2E8B57", fontface="bold", size=3.8)
+      }
+      g3 <- g3 +
         geom_line(aes(x=year,y=biomass), col="#1A5276", linewidth=1) +
         geom_point(aes(x=year,y=biomass), col="#1A5276", size=2) +
-        coord_cartesian(ylim=c(-0.5,130),xlim=c(0,nyear+0.5)) +
+        coord_cartesian(ylim=c(0,130), xlim=c(0.5,nyear+1.8)) +
+        scale_x_continuous(breaks=1:nyear) +
+        labs(x="year", y="fish number",
+             title=str_c("Average fish number (year 1-", i, "): ", round(mean(biom_data$biomass)))) +
         theme_minimal() +
         theme(plot.background = element_rect(fill = background_color, colour = NA),
               panel.background = element_rect(fill = "white", colour = NA),
               panel.grid.minor = element_blank(),
               panel.grid.major.x = element_blank(),
+              plot.title = element_text(face="bold", colour="#1A5276", hjust=0.5, size=15),
               legend.position="none")
       
       
@@ -215,14 +233,6 @@ pop_dyn <- function(nyear=100, nage=5, sd=0, seed=1, M=0.1, Fc=rep(0.3,nyear), h
       g1 <- g1 + geom_label(data=tibble(x=xngrid*10/2, y=yngrid*10*0.9, label=str_c(i," year: ", round(sum(nfish[,i])), "fish")),          
                             mapping=aes(x=x,y=y,label=label), size=5,
                             fill="white", col="#1A5276", fontface="bold")
-      
-      g2 <- g2+ geom_label(data=tibble(x=nyear/2+1, y=ymax, label=str_c("Total catch number: ", sum(catch_number))),
-                           mapping=aes(x=x,y=y,label=label), size=5,
-                           fill="white", col="#1A5276", fontface="bold")
-      
-      g3 <- g3+ geom_label(data=tibble(x=nyear/2+1, y=130, label=str_c("Average fish number: ", round(mean(biom_data$biomass)))),
-                           mapping=aes(x=x,y=y,label=label), size=5,
-                           fill="white", col="#1A5276", fontface="bold")
       
       
       
