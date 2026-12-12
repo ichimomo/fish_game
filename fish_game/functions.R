@@ -206,13 +206,6 @@ pop_dyn <- function(nyear=100, nage=5, sd=0, seed=1, M=0.1, Fc=rep(0.3,nyear), h
         geom_hline(yintercept=30, linetype="dashed", colour="#E4572E", linewidth=0.8) +
         annotate("text", x=nyear+0.4, y=30, label="Target:\n30+ fish\nin year 10", hjust=0, vjust=1.1,
                  colour="#E4572E", fontface="bold", size=3.6, lineheight=0.9)
-      if(i==nyear){
-        # 答え合わせ（10年目の画面）でだけ、MSYを実現する資源尾数を示す
-        g3 <- g3 +
-          geom_hline(yintercept=Bmsy, linetype="dotted", colour="#2E8B57", linewidth=0.9) +
-          annotate("text", x=nyear+0.4, y=Bmsy, label=str_c("B_MSY\n= ", round(Bmsy)), hjust=0, vjust=-0.2, lineheight=0.9,
-                   colour="#2E8B57", fontface="bold", size=3.8)
-      }
       g3 <- g3 +
         geom_line(aes(x=year,y=biomass), col="#1A5276", linewidth=1) +
         geom_point(aes(x=year,y=biomass), col="#1A5276", size=2) +
