@@ -42,7 +42,7 @@ ui <- fluidPage(
                 #condition = "input.start == true  & input.catch1 < 0",
                 sliderInput("catch1",
                         "1年目の漁獲尾数",
-                        min =01,
+                        min = 0,
                         max = 120,
                         value = 0),
                 #submitButton("けってい", icon("refresh")),
