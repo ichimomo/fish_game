@@ -1,0 +1,5 @@
+library(testthat)
+library(tidyverse)
+library(ggthemes)
+library(gridExtra)
+test_check("fish_game")
